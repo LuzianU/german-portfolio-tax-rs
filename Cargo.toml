@@ -1,0 +1,13 @@
+[package]
+name = "german-portfolio-tax-rs"
+version = "0.1.0"
+edition = "2021"
+description = "German portfolio tax calculation library"
+license = "MIT"
+
+[dependencies]
+rust_decimal = { version = "1.36", features = ["macros"] }
+chrono = "0.4"
+
+[dev-dependencies]
+rust_decimal_macros = "1.36"
