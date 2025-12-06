@@ -29,7 +29,7 @@ german-portfolio-tax-rs = { git = "https://github.com/LuzianU/german-portfolio-t
 
 ### End-to-End Portfolio Example
 
-This example mirrors `src/bin/main.rs` and walks through a multi-year ETF scenario covering Vorabpauschale, partial sales with FIFO, loss bucket handling, allowance usage, and final taxation.
+This example walks through a multi-year ETF scenario covering Vorabpauschale, partial sales with FIFO, loss bucket handling, allowance usage, and final taxation.
 
 ```rust
 use std::collections::HashMap;
