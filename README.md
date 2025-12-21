@@ -1,6 +1,6 @@
 # german-portfolio-tax-rs
 
-A Rust library that models the German investment tax system end-to-end: capital gains with Teilfreistellung, Vorabpauschale for ETFs, Verlusttöpfe, Sparerpauschbetrag, and §23 EStG handling for crypto/gold.
+A Rust and Python library that models the German investment tax system end-to-end: capital gains with Teilfreistellung, Vorabpauschale for ETFs, Verlusttöpfe, Sparerpauschbetrag, and §23 EStG handling for crypto/gold.
 
 > **📚 For detailed information about German tax law and how this library implements it, see the [German Tax Guide](GERMAN_TAX_GUIDE.md).**
 
