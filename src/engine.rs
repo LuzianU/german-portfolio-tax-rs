@@ -1,4 +1,5 @@
 use chrono::{Datelike, NaiveDate};
+use pyo3::prelude::*;
 use rust_decimal::Decimal;
 
 use crate::types::{AssetClass, Money, Price, TaxBuckets, TaxConfig, TaxLot, TaxResult};
@@ -6,17 +7,22 @@ use crate::types::{AssetClass, Money, Price, TaxBuckets, TaxConfig, TaxLot, TaxR
 /// The German Tax Engine handles all tax calculations for portfolio transactions.
 ///
 /// It maintains state across operations, tracking loss pots and allowance usage.
+#[pyclass]
 #[derive(Debug)]
 pub struct GermanTaxEngine {
     /// Tax configuration with rates and limits
+    #[pyo3(get)]
     pub config: TaxConfig,
     /// Tax buckets tracking losses and allowance
+    #[pyo3(get)]
     pub buckets: TaxBuckets,
 }
 
+#[pymethods]
 impl GermanTaxEngine {
-    /// Create a new tax engine with the given configuration.
-    pub fn new(config: TaxConfig) -> Self {
+    /// Create a new tax engine with the given configuration (Python constructor).
+    #[new]
+    pub fn new_python(config: TaxConfig) -> Self {
         Self {
             config,
             buckets: TaxBuckets::default(),
@@ -24,8 +30,83 @@ impl GermanTaxEngine {
     }
 
     /// Create a new tax engine with default configuration.
+    #[staticmethod]
     pub fn with_defaults() -> Self {
         Self::new(TaxConfig::default())
+    }
+
+    /// Calculate the tax due on selling a lot.
+    #[pyo3(name = "calculate_tax_on_sale", signature = (lot, sale_price, sale_date, sale_fees=0.0))]
+    pub fn calculate_tax_on_sale_python(
+        &mut self,
+        lot: &TaxLot,
+        sale_price: f64,
+        sale_date: NaiveDate,
+        sale_fees: f64,
+    ) -> TaxResult {
+        let sale_price_dec = Decimal::from_f64_retain(sale_price).unwrap_or_default();
+        let sale_fees_dec = Decimal::from_f64_retain(sale_fees).unwrap_or_default();
+        self.calculate_tax_on_sale(lot, sale_price_dec, sale_date, sale_fees_dec)
+    }
+
+    #[pyo3(name = "reset_year")]
+    pub fn reset_year_python(&mut self) {
+        self.reset_year();
+    }
+
+    /// Process year-end Vorabpauschale (prepayment tax) for ETF lots.
+    #[pyo3(name = "process_year_end_vap")]
+    pub fn process_year_end_vap_python(
+        &mut self,
+        lots: Vec<PyRefMut<'_, TaxLot>>,
+        year: i32,
+        prices_start: Vec<f64>,
+        prices_end: Vec<f64>,
+    ) -> f64 {
+        use rust_decimal::prelude::ToPrimitive;
+
+        let mut rust_lots: Vec<TaxLot> = lots.iter().map(|l| (**l).clone()).collect();
+        let rust_prices_start: Vec<Decimal> = prices_start
+            .iter()
+            .map(|&p| Decimal::from_f64_retain(p).unwrap_or_default())
+            .collect();
+        let rust_prices_end: Vec<Decimal> = prices_end
+            .iter()
+            .map(|&p| Decimal::from_f64_retain(p).unwrap_or_default())
+            .collect();
+
+        let tax =
+            self.process_year_end_vap(&mut rust_lots, year, &rust_prices_start, &rust_prices_end);
+
+        // Update the original lots
+        for (mut py_lot, rust_lot) in lots.into_iter().zip(rust_lots) {
+            *py_lot = rust_lot;
+        }
+
+        tax.to_f64().unwrap_or(0.0)
+    }
+
+    /// Process year-end personal income tax for private disposal transactions.
+    #[pyo3(name = "process_year_end_personal_income")]
+    pub fn process_year_end_personal_income_python(&mut self) -> f64 {
+        use rust_decimal::prelude::ToPrimitive;
+        self.process_year_end_personal_income()
+            .to_f64()
+            .unwrap_or(0.0)
+    }
+
+    fn __repr__(&self) -> String {
+        format!("{:?}", self)
+    }
+}
+
+impl GermanTaxEngine {
+    /// Create a new tax engine with the given configuration (Rust constructor).
+    pub fn new(config: TaxConfig) -> Self {
+        Self {
+            config,
+            buckets: TaxBuckets::default(),
+        }
     }
 
     // ========================================================================
@@ -287,9 +368,6 @@ impl GermanTaxEngine {
 
     /// Process year-end Vorabpauschale (prepayment tax) for ETF lots.
     ///
-    /// The Vorabpauschale is a deemed income on ETFs calculated annually based on
-    /// the Basiszins. It's capped at the actual unrealized gain.
-    ///
     /// # Arguments
     /// * `lots` - Mutable slice of tax lots (VAP base will be updated)
     /// * `year` - The tax year to process
@@ -319,7 +397,6 @@ impl GermanTaxEngine {
         let mut total_vap_tax = Decimal::ZERO;
 
         // VAP rate = Base Yield Rate × Basiszins
-        // If Basiszins is zero or negative, no VAP is due (e.g., 2021 had -0.45%)
         if self.config.basiszins <= Decimal::ZERO {
             return Decimal::ZERO;
         }
@@ -378,9 +455,6 @@ impl GermanTaxEngine {
 
     /// Process year-end personal income tax for private disposal transactions.
     ///
-    /// This calculates tax on accumulated gains from crypto and gold ETC sales
-    /// that were held less than 1 year.
-    ///
     /// # Returns
     /// Total personal income tax due for the year.
     pub fn process_year_end_personal_income(&mut self) -> Money {
@@ -392,7 +466,7 @@ impl GermanTaxEngine {
             return Decimal::ZERO;
         }
 
-        // Check against tax-free limit (hard limit: below = no tax, above = full tax)
+        // Check against tax-free limit (hard limit)
         if gains <= self.config.tax_free_income_limit {
             return Decimal::ZERO;
         }

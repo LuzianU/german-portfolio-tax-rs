@@ -1,0 +1,15 @@
+[build-system]
+requires = ["maturin>=1.5,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "german_portfolio_tax"
+version = "0.1.0"
+description = "German portfolio tax calculation library"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+dependencies = []
+
+[tool.maturin]
+include = ["german_portfolio_tax.pyi"]
+features = ["pyo3/extension-module"]

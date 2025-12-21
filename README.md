@@ -18,6 +18,7 @@ A Rust library that models the German investment tax system end-to-end: capital 
 
 ## Installation
 
+### Rust
 Add this to your `Cargo.toml`:
 
 ```toml
@@ -25,10 +26,20 @@ Add this to your `Cargo.toml`:
 german-portfolio-tax-rs = { git = "https://github.com/LuzianU/german-portfolio-tax-rs.git" }
 ```
 
+### Python
+You can install the Python bindings directly from GitHub using `pip` or `uv`. Note that you must have the Rust toolchain installed on your system to compile the extension.
+
+```bash
+# Using pip
+pip install git+https://github.com/LuzianU/german-portfolio-tax-rs.git
+
+# Using uv
+uv add git+https://github.com/LuzianU/german-portfolio-tax-rs.git
+```
+
 ## Usage
 
-### End-to-End Portfolio Example
-
+### Rust Example
 This example walks through a multi-year ETF scenario covering Vorabpauschale, partial sales with FIFO, loss bucket handling, allowance usage, and final taxation.
 
 ```rust
@@ -202,6 +213,9 @@ fn main() {
 }
 ```
 
+### Python Example
+The same end-to-end example is available in Python. You can find the implementation in [`example.py`](example.py).
+
 ## Asset Classes
 
 | Asset Class | Teilfreistellung | Tax Treatment |
@@ -230,4 +244,3 @@ This library is provided for educational and informational purposes only. It is 
 ## License
 
 MIT
-

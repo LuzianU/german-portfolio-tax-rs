@@ -5,9 +5,14 @@ edition = "2021"
 description = "German portfolio tax calculation library"
 license = "MIT"
 
+[lib]
+name = "german_portfolio_tax"
+crate-type = ["cdylib", "rlib"]
+
 [dependencies]
 rust_decimal = { version = "1.36", features = ["macros"] }
-chrono = "0.4"
+chrono = { version = "0.4", features = ["serde"] }
+pyo3 = { version = "0.23", features = ["chrono", "extension-module"] }
 
 [dev-dependencies]
 rust_decimal_macros = "1.36"
